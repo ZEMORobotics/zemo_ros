@@ -23,6 +23,7 @@ This package handles:
 - IR sensors
 - CINCH
 - Lidar
+- Actuator board
 
 TODO: Servo drivers
 
@@ -35,3 +36,17 @@ TODO: Servo drivers
 - Therefore it is very important that relative dimensions, and frame links are correctly setup in this package
 
 TODO: write description for all packages when they are done.
+
+# Zemo Navigation
+
+This package contains the Nav2 server configuration and custom Nav2 plugins used by zemo. It extends Nav2 with robot-specific controllers, a costmap layer and a collision detector.
+
+This package handles:
+
+- Global planning and local/global costmaps
+- Custom controllers (straight line, rotation, circular arc)
+- Smooth velocity profiles (Ruckig)
+- Predefined match obstacles (AdditionalObstacleLayer)
+- Collision detection (Lidar and IR sensors)
+
+For launch instructions and plugin details check README in *zemo_navigation* directory.
