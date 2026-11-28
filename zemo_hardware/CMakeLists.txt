@@ -12,6 +12,7 @@ find_package(hardware_interface REQUIRED)
 find_package(pluginlib REQUIRED)
 find_package(Threads REQUIRED)
 find_package(PkgConfig REQUIRED)
+find_package(zemo_msgs REQUIRED)
 
 set(CAN_INTERFACE can_interface)
 set(SERVO_DRIVER scservo)
@@ -24,6 +25,7 @@ add_library(${CAN_INTERFACE} SHARED
   src/can_system/diff_drive.cpp
   src/can_system/ir_sensor.cpp
   src/can_system/cinch.cpp
+  src/can_system/actuator_board.cpp
 )
 
 target_link_libraries(${CAN_INTERFACE}
@@ -40,6 +42,7 @@ ament_target_dependencies(${CAN_INTERFACE}
   pluginlib
   rclcpp
   rclcpp_lifecycle
+  zemo_msgs
 )
 
 pluginlib_export_plugin_description_file(

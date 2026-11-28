@@ -13,6 +13,7 @@ namespace can_protocol{
 static constexpr canid_t CAN_MASK = (CAN_EFF_FLAG | CAN_RTR_FLAG | CAN_SFF_MASK);
 
 enum CanID{
+    ACTUATOR_BOARD = 50,
     WHEEL_COMMAND_VEL = 100,
     WHEEL_FEEDBACK_VEL = 101,
     WHEEL_POSITION = 102,
@@ -36,6 +37,7 @@ enum CanID{
 };
 
 static constexpr std::array RX_IDS{
+    ACTUATOR_BOARD,
     WHEEL_FEEDBACK_VEL,
     WHEEL_POSITION,
     FRONT_IR, 

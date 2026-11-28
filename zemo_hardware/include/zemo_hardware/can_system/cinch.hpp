@@ -18,7 +18,7 @@ public:
     Cinch() = default;
 
     // Disallow copy
-    Cinch(const Cinch&) = delete;
+    Cinch(const Cinch&) = delete;   
     Cinch& operator=(const Cinch&) = delete;
 
     bool init(const rclcpp::Node::SharedPtr& node);

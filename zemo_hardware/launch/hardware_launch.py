@@ -29,7 +29,7 @@ def launch_setup(context, *args, **kwargs):
     log_level = "warn"  # info or warn or error or debug or fatal
     output_screen = "screen" # screen or log or both
 
-    lidar_usb_port = "/dev/ttyUSB0"
+    # lidar_usb_port = "/dev/ttyUSB0"
 
     #check_can_interface()
 
@@ -76,25 +76,25 @@ def launch_setup(context, *args, **kwargs):
         output=output_screen
     )
 
-    lidar = Node(
-        package='rplidar_ros',
-        executable='rplidar_composition',
-        name='rplidar_ros',
-        parameters=[{
-            'frame_id': 'base_scan',
-            'serial_port': lidar_usb_port,
-            'serial_baudrate': 115200,
-        }],
-        ros_arguments=['--log-level', log_level],
-        output=output_screen,
-    )
+    # lidar = Node(
+    #     package='rplidar_ros',
+    #     executable='rplidar_composition',
+    #     name='rplidar_ros',
+    #     parameters=[{
+    #         'frame_id': 'base_scan',
+    #         'serial_port': lidar_usb_port,
+    #         'serial_baudrate': 115200,
+    #     }],
+    #     ros_arguments=['--log-level', log_level],
+    #     output=output_screen,
+    # )
 
     return [
         #controller_manager,
         #joint_state_broadcaster_spawner,
         #diff_drive_controller_spawner,
 
-        lidar,
+        # lidar,
     ]
 
 

@@ -1,0 +1,2 @@
+uint8 pump_id
+bool pump_state

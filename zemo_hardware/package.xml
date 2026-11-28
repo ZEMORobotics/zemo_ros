@@ -13,6 +13,7 @@
   <depend>rclcpp_lifecycle</depend>
   <depend>hardware_interface</depend>
   <depend>pluginlib</depend>
+  <depend>zemo_msgs</depend>
 
   <export>
     <build_type>ament_cmake</build_type>

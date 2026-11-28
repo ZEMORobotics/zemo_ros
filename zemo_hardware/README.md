@@ -32,6 +32,7 @@ CanInterface
 ├── DiffDrive
 ├── IRSensor
 └── Cinch
+└── ActuatorBoard
 ```
 
 - There should be only one user space proccess accessing CAN communication.
@@ -94,6 +95,7 @@ can_protocol.hpp
 
 | CAN ID | Name | Direction | Payload |
 |---:|---|---|---|
+|  `50` | `ACTUATOR_BOARD` | Raspberry → Actuator board | `int32` command |
 | `100` | `WHEEL_COMMAND_VEL` | Raspberry → Motion board | Left `float32` + Right `float32` |
 | `101` | `WHEEL_FEEDBACK_VEL` | Motion board → Raspberry | Left `float32` + Right `float32` |
 | `102` | `WHEEL_POSITION` | Motion board → Raspberry | Left encoder `int32` + Right encoder `int32` |

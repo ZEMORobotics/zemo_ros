@@ -4,6 +4,7 @@
 #include "zemo_hardware/can_system/diff_drive.hpp"
 #include "zemo_hardware/can_system/ir_sensor.hpp"
 #include "zemo_hardware/can_system/cinch.hpp"
+#include "zemo_hardware/can_system/actuator_board.hpp"
 
 #include <hardware_interface/handle.hpp>
 #include <hardware_interface/system_interface.hpp>
@@ -54,6 +55,7 @@ private:
     DiffDrive diff_drive_system_;
     IRSensor ir_sensor_system_;
     Cinch cinch_system_;
+    ActuatorBoard actuator_board;
 
     void can_rx_loop();
     bool send_frame(const can_frame& frame);

@@ -14,6 +14,7 @@ find_package(builtin_interfaces REQUIRED)
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/MoveProperties.msg"
   "msg/MoveDebug.msg"
+  "msg/Pump.msg"
   "action/MoveCommand.action"
   "action/ServoCommand.action"
   DEPENDENCIES geometry_msgs

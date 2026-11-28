@@ -14,6 +14,10 @@ hardware_interface::CallbackReturn CanInterface::on_init(const hardware_interfac
         RCLCPP_FATAL(rclcpp::get_logger("zemo_hardware"), "Failed to create cinch publisher!\n");
         return CallbackReturn::FAILURE;
     }
+    if(!actuator_board.init(get_node())){
+        RCLCPP_FATAL(rclcpp::get_logger("zemo_hardware"), "Failed to create actuator board subscriber!\n");
+        return CallbackReturn::FAILURE;
+    }
 
     return CallbackReturn::SUCCESS;
 }
@@ -115,10 +119,15 @@ hardware_interface::return_type CanInterface::read(const rclcpp::Time& /*time*/,
 }
 
 hardware_interface::return_type CanInterface::write(const rclcpp::Time& /*time*/, const rclcpp::Duration& /*period*/){
-    auto msg = diff_drive_system_.control_write();
+    auto msg_diff = diff_drive_system_.control_write();
+    auto msg_act = actuator_board.control_write();
 
-    if(!msg) return hardware_interface::return_type::OK;
-    if(!send_frame(*msg)) return hardware_interface::return_type::ERROR;
+    if (msg_diff) {
+        if (!send_frame(*msg_diff)) return hardware_interface::return_type::ERROR;
+    }
+    if (msg_act) {
+        if (!send_frame(*msg_act)) return hardware_interface::return_type::ERROR;
+    }
 
     return hardware_interface::return_type::OK;
 }
