@@ -40,13 +40,31 @@ def launch_setup(context, *args, **kwargs):
         }.items(),
     )
 
+    behavior_tree = Node(
+        package='zemo_behavior',
+        executable='zemo_bt',
+        name='behavior',
+        output='screen',
+        parameters=[{
+            'use_sim_time': False,
+            'strategy': LaunchConfiguration('strategy'),
+            'table': '',
+            'predefined_tables': [],
+        }],
+    )
+
     return [
         robot_state_publisher,
         hardware,
-
+        behavior_tree,
     ]
 
 def generate_launch_description():
     return LaunchDescription([
+        DeclareLaunchArgument(
+            'strategy',
+            default_value='strategy',
+            description='Behavior tree strategy'
+        ),
         OpaqueFunction(function=launch_setup)
     ])
