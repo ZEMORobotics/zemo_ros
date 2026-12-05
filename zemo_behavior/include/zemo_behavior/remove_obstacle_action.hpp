@@ -11,11 +11,11 @@
 
 namespace zemo_behavior
 {
-    class RemoveObstacleAction : public BT::AsyncActionNode
+    class RemoveObstacleAction : public BT::SyncActionNode
     {
         public:
             RemoveObstacleAction(const std::string &name, const BT::NodeConfiguration &config_)
-            : BT::AsyncActionNode(name, config_)
+            : BT::SyncActionNode(name, config_)
             {
                 node_ = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
                 publisher_ = node_->create_publisher<std_msgs::msg::String>(
@@ -36,17 +36,17 @@ namespace zemo_behavior
         private:
             rclcpp::Node::SharedPtr node_;
             rclcpp::Publisher<std_msgs::msg::String>::SharedPtr publisher_;
+            std::string label_;
+            std_msgs::msg::String msg_;
     };
 
     inline BT::NodeStatus RemoveObstacleAction::tick()
     {
-        std::string label;
-        getInput("label", label);
+        getInput("label", label_);
 
-        std_msgs::msg::String msg;
-        msg.data = label;
+        msg_.data = label_;
 
-        publisher_->publish(msg);
+        publisher_->publish(msg_);
 
         return BT::NodeStatus::SUCCESS;
     }

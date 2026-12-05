@@ -12,6 +12,16 @@
 
 #include "rclcpp/rclcpp.hpp"
 #include "diagnostic_msgs/msg/key_value.hpp"
+#include "zemo_behavior/add_obstacle_action.hpp"
+#include "zemo_behavior/pose_2d.hpp"
+#include "zemo_behavior/remove_obstacle_action.hpp"
+#include "zemo_behavior/wait_action.hpp"
+#include "zemo_behavior/wait_match_start_action.hpp"
+
+//TODO
+//#include "zemo_behavior/rotate_action.hpp"
+//#include "zemo_behavior/translate_action.hpp"
+//#include "zemo_behavior/move_action.hpp"
 
 #ifndef ASSETS_DIR
 #define ASSETS_DIR "zemo_behavior/strategies"

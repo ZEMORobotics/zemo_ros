@@ -11,6 +11,7 @@ find_package(rclcpp REQUIRED)
 find_package(rclcpp_action REQUIRED)
 find_package(zemo_msgs REQUIRED)
 find_package(diagnostic_msgs REQUIRED)
+find_package(geometry_msgs REQUIRED)
 
 add_compile_definitions(MANUAL_STATIC_LINKING)
 
@@ -35,6 +36,7 @@ ament_target_dependencies(${PROJECT_NAME}
   behaviortree_cpp
   zemo_msgs
   diagnostic_msgs
+  geometry_msgs
 )
 
 install(TARGETS ${PROJECT_NAME}

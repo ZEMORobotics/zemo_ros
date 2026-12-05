@@ -13,16 +13,16 @@
 
 namespace zemo_behavior
 {
-    class AddObstacleAction : public BT::AsyncActionNode
+    class AddObstacleAction : public BT::SyncActionNode
     {
         public:
             AddObstacleAction(const std::string& name, const BT::NodeConfiguration& config_)
-            : BT::AsyncActionNode(name, config_)
+            : BT::SyncActionNode(name, config_)
             {
                 node_ = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
                 publisher_ = node_->create_publisher<zemo_msgs::msg::TemporalObstacle>(
                     "add_obstacle", rclcpp::QoS(1).reliable());
-                )
+                polygon_.reserve(100);
             }
 
             AddObstacleAction() = delete;
@@ -40,24 +40,25 @@ namespace zemo_behavior
 
         private:
             rclcpp::Node::SharedPtr node_;
-            rclcpp::Publisher<mep3_msgs::msg::TemporalObstacle>::SharedPtr publisher_;
+            rclcpp::Publisher<zemo_msgs::msg::TemporalObstacle>::SharedPtr publisher_;
+            std::vector<geometry_msgs::msg::Point> polygon_;
+            zemo_msgs::msg::TemporalObstacle msg_;
+            std::string label_;
     };
 
     BT::NodeStatus AddObstacleAction::tick()
     {
-        std::string label,
-        std::vector<geometry_msgs::msg::Point> polygon;
-        getInput("label", label);
-        getInput<std::vector<geometry_msgs::msg::Point>>("polygon", polygon);
+        getInput("label", label_);
+        getInput("polygon", polygon_);
 
-        zemo_msg::msg::TemporalObstacle msg;
-        msg.label = label;
-        msg.polygon = polygon;
+        msg_.label = label_;
+        msg_.polygon = polygon_;
 
-        publisher_->publish(msg);
+        publisher_->publish(msg_);
 
         return BT::NodeStatus::SUCCESS;
     }
+
 }
 
 #endif

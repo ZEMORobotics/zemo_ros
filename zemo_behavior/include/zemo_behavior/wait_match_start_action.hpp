@@ -12,7 +12,7 @@ namespace zemo_behavior
     {
         public:
             WaitMatchStartAction(const std::string &name, const BT::NodeConfiguration &config_)
-            : BT::ActionNodeBase(name, config_)
+                : BT::ActionNodeBase(name, config_)
             {
                 node_ = config().blackboard->get<rclcpp::Node::SharedPtr>("node");
 
@@ -36,7 +36,6 @@ namespace zemo_behavior
             void halt() override
             {
                 halted_ = true;
-                BT::ActionNodeBase::halt();
             }
 
         private:
@@ -46,23 +45,23 @@ namespace zemo_behavior
             rclcpp::Subscription<std_msgs::msg::Int8>::SharedPtr match_start_sub_;
             int match_start_state_;
             bool halted_{false};
-
-            BT::NodeStatus WaitMatchStartAction::tick()
-            {
-                int desired_state;
-                getInput("state", desired_state);
-
-                if (halted_)
-                    return BT::NodeStatus::FAILURE;
-
-                if (match_start_state_ == desired_state)
-                    return BT::NodeStatus::SUCCESS;
-
-                //rclcpp::spin_some(node_);
-
-                return BT::NodeStatus::RUNNING;
-            }
     };
+
+    BT::NodeStatus WaitMatchStartAction::tick()
+    {
+        int desired_state;
+        getInput("state", desired_state);
+
+        if (halted_)
+            return BT::NodeStatus::FAILURE;
+
+        if (match_start_state_ == desired_state)
+            return BT::NodeStatus::SUCCESS;
+
+        //rclcpp::spin_some(node_);
+
+        return BT::NodeStatus::RUNNING;
+    }
 
 }
 
