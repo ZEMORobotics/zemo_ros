@@ -38,20 +38,24 @@ geometry_msgs::msg::TwistStamped Rotation::computeVelocityCommands(const geometr
     init_rotation(pose);
   }
 
-  if ((ir_sensor_detected_ || cancelling_))
+  bool obstacle_detected = false;
+  {
+    std::lock_guard<std::mutex> lg(ir_mutex_);
+    obstacle_detected = ir_sensor_detected_;
+  }
+
+  if (obstacle_detected || cancelling_)
   {
     //stopping function promeniti za realan rad sa robotom todo zemo
     init_stopping(ruckig_output_.new_velocity[0]);
   }
 
-  auto cmd_vel = std::make_unique<geometry_msgs::msg::TwistStamped>();
-  regulate_velocity(pose, cmd_vel.get());
-  
-  geometry_msgs::msg::Twist msg;
-  msg = cmd_vel->twist;
-  turtle_pub_->publish(msg);
+  geometry_msgs::msg::TwistStamped cmd_vel;
+  regulate_velocity(pose, &cmd_vel);
 
-  return *cmd_vel;
+  turtle_pub_->publish(cmd_vel.twist);
+
+  return cmd_vel;
 }
 
 void Rotation::setPlan(const nav_msgs::msg::Path & path)
@@ -90,13 +94,17 @@ void Rotation::init_rotation(const geometry_msgs::msg::PoseStamped current_pose)
   // todo zemo hocemo li najkraci ili duzi ugao da radimo
   const double remaining = remaining_angle(current_pose);
 
-  if (ir_sensor_detected_)
   {
-    // vec na destinaciji ili uopste ne krecemo todo zemo
-    // promeniti impelmentaciju controller servera kako bi ovo postigao
-    throw nav2_core::ControllerException("Unable to init movement rotation!");
+    std::lock_guard<std::mutex> lg(ir_mutex_);
+    if (ir_sensor_detected_)
+    {
+      // vec na destinaciji ili uopste ne krecemo todo zemo
+      // promeniti impelmentaciju controller servera kako bi ovo postigao
+      throw nav2_core::ControllerException("Unable to init movement rotation!");
+    }
   }
-  else if (std::fabs(remaining) < yaw_tolerance_)
+
+  if (std::fabs(remaining) < yaw_tolerance_)
   {
     /* code */
     RCLCPP_INFO(logger_, "No need for rotation!, already at target yaw!");
@@ -170,7 +178,7 @@ void Rotation::regulate_velocity(const geometry_msgs::msg::PoseStamped /*current
     finished_cancelling_ = true;
   }
   else
-  {
+  { 
     throw nav2_core::ControllerException("Stopped becouse of detetction");
   }
 }
@@ -212,7 +220,10 @@ void Rotation::configure(const rclcpp_lifecycle::LifecycleNode::WeakPtr & parent
   logger_ = node->get_logger();
   clock_ = node->get_clock();
 
-  ir_sensor_detected_ = false;
+  {
+    std::lock_guard<std::mutex> lg(ir_mutex_);
+    ir_sensor_detected_ = false;
+  }
   need_init_ = true;
   reversing_ = false;
   longer_route_ = false;
@@ -272,6 +283,7 @@ void Rotation::setSpeedLimit(
   const bool & /*percentage*/)
 {
   // Intentionally unused in the minimal test implementation.
+  // todo to be implaneted from bt
 }
 
 void Rotation::reset()
@@ -281,11 +293,14 @@ void Rotation::reset()
   finished_cancelling_ = false;
   // has_reached_xy_tolerance_ = false;
   //------------------------------
-  ir_sensor_detected_ = false;
   reversing_ = false;
   longer_route_ = false;
   need_init_ = true;
   state_ = IDLE;
+
+
+  std::lock_guard<std::mutex> lg(ir_mutex_);
+  ir_sensor_detected_ = false;
 }
 
 void Rotation::activate()
@@ -302,6 +317,8 @@ void Rotation::deactivate()
 
 void Rotation::ir_sensor_callback(const std_msgs::msg::Int32::SharedPtr msg)
 {
+  std::lock_guard<std::mutex> lg(ir_mutex_);
+
   if (msg->data == 1)
   {
     ir_sensor_detected_ = true;

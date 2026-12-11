@@ -151,6 +151,9 @@ protected:
   /// @brief main loop frequency
   double frequency_;
 
+  /// @brief shoould msg be published
+  bool diffrence_detected_;
+
   // zemo additional code 
   std::shared_ptr<std::unordered_map<std::string, bool>> default_detetions_;
 };  // class CollisionDetector

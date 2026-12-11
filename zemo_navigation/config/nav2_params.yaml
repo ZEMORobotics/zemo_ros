@@ -70,7 +70,7 @@ local_costmap:
       resolution: 0.02
       footprint_padding: 0.03
       #footprint: [ [], [], [], [] ]
-      plugins: ["obstacle_layer", "inflation_layer"]
+      plugins: ["obstacle_layer", "inflation_layer", "additional_obstacle_layer"]
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
         enabled: true
@@ -137,7 +137,7 @@ global_costmap:
       robot_base_frame: base_link
       footprint_padding: 0.03
       #footprint: [ [], [], [], [] ]
-      plugins: [ "static_layer", "obstacle_layer", "additional_obstacle_layer", "inflation_layer"]
+      plugins: [ "static_layer", "obstacle_layer", "inflation_layer"]
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
         enabled: true

@@ -44,7 +44,7 @@ namespace zemo_hardware
         if (msg.pump_state) {
                 pumps_buffer_ |= (1U << msg.pump_id);
             }
-            else {
+        else {
                 pumps_buffer_ &= ~(1U << msg.pump_id);
             }
     }

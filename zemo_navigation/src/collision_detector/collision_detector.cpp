@@ -375,26 +375,19 @@ void CollisionDetector::process()
   // Publish polygons for better visualization
   publishPolygons();
 
-  bool diffrence_detected = false;
-  // ZEMO publish only if collison detected 
-  for (std::size_t i = 0; i < state_msg->polygons.size(); i++)
-  {
-    if(state_msg->detections[i] != (*default_detetions_)[(state_msg->polygons[i])])
-    {
-      diffrence_detected = true;
-      break;
-    }
-  }
-
-  if (diffrence_detected)
-  {
-    for (std::size_t i = 0; i < state_msg->polygons.size(); i++)
-    {
+  diffrence_detected_ = false;
+  // ZEMO publish only if collison detected
+  for (std::size_t i = 0; i < state_msg->polygons.size(); i++) {
+    if (state_msg->detections[i] != (*default_detetions_)[(state_msg->polygons[i])]) {
+      diffrence_detected_ = true;
       (*default_detetions_)[(state_msg->polygons[i])] = state_msg->detections[i];
     }
+  }
     
+  if (diffrence_detected_) {
     state_pub_->publish(std::move(state_msg));
   }
+  
 }
 
 void CollisionDetector::publishPolygons() const

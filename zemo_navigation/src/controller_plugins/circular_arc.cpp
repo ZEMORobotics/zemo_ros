@@ -50,6 +50,17 @@ geometry_msgs::msg::TwistStamped CircularArcController::computeVelocityCommands(
     init_movement(pose);
   }
 
+  bool obstacle_detected = false;
+  {
+    std::scoped_lock lock(ir_mutex_, cd_mutex_);
+    obstacle_detected = collison_detetected_ || ir_sensor_detected_;
+  }
+
+  if (state_ == MOVING && (obstacle_detected || cancelling_))
+  {
+    init_stopping(ruckig_output_.new_velocity[0]);
+  }
+  
   if (state_ == MOVING)  
   {
     // TODO puna formula za stopping distance
@@ -63,20 +74,12 @@ geometry_msgs::msg::TwistStamped CircularArcController::computeVelocityCommands(
     stopping_distance_publish(stopping_distance);
   }
 
-  if (state_ == MOVING && (collison_detetected_ || ir_sensor_detected_ || cancelling_))
-  {
-    //stopping function
-    init_stopping(ruckig_output_.new_velocity[0]);
-  }
+  geometry_msgs::msg::TwistStamped cmd_vel;
+  regulate_velocity(pose, &cmd_vel);
 
-  auto cmd_vel = std::make_unique<geometry_msgs::msg::TwistStamped>();
-  regulate_velocity(pose, cmd_vel.get());
+  turtle_pub_->publish(cmd_vel.twist);
 
-  geometry_msgs::msg::Twist cmd_vel_turtle;
-  cmd_vel_turtle = cmd_vel->twist;
-  turtle_pub_->publish(cmd_vel_turtle);
-
-  return *cmd_vel;
+  return cmd_vel;
 }
 
 void CircularArcController::setPlan(const nav_msgs::msg::Path & path)
@@ -134,11 +137,15 @@ void CircularArcController::init_movement(const geometry_msgs::msg::PoseStamped 
 
   const double L2 = gx * gx + gy * gy;
 
-  if (L2 < 1e-6 || ir_sensor_detected_ || collison_detetected_)
   {
-    // vec na destinaciji ili uopste ne krecemo todo zemo
-    // promeniti impelmentaciju controller servera kako bi ovo postigao
-    throw nav2_core::ControllerException("Unable to init movement!");
+    std::scoped_lock sl(ir_mutex_, cd_mutex_);
+
+    if (L2 < 1e-6 || ir_sensor_detected_ || collison_detetected_)
+    {
+      // vec na destinaciji ili uopste ne krecemo todo zemo
+      // promeniti impelmentaciju controller servera kako bi ovo postigao
+      throw nav2_core::ControllerException("Unable to init movement!");
+    }
   }
 
   // r_ is signed and carries angular velocity direction
@@ -254,8 +261,11 @@ void CircularArcController::configure(const rclcpp_lifecycle::LifecycleNode::Wea
   logger_ = node->get_logger();
   clock_ = node->get_clock();
 
-  collison_detetected_ = false;
-  ir_sensor_detected_ = false;
+  {
+    std::scoped_lock sl(ir_mutex_, cd_mutex_);
+    collison_detetected_ = false;
+    ir_sensor_detected_ = false;
+  }
   need_init_ = true;
   reversing_ = false;
   state_ = IDLE;
@@ -331,6 +341,7 @@ void CircularArcController::setSpeedLimit(
   const bool & /*percentage*/)
 {
   // Intentionally unused in the minimal test implementation.
+  // todo to be implaneted from bt
 }
 
 void CircularArcController::reset()
@@ -371,6 +382,8 @@ void CircularArcController::stopping_distance_publish(const double stopping_dist
 
 void CircularArcController::ir_sensor_callback(const std_msgs::msg::Int32::SharedPtr msg)
 {
+  std::lock_guard<std::mutex> lg(ir_mutex_);
+  
   if (msg->data == 1)
   {
     ir_sensor_detected_ = true;
@@ -383,21 +396,26 @@ void CircularArcController::ir_sensor_callback(const std_msgs::msg::Int32::Share
 
 void CircularArcController::collision_detector_callback(const nav2_msgs::msg::CollisionDetectorState::SharedPtr msg)
 {
-  if (!(msg->polygons.empty() || msg->detections.empty()))
+  bool collision_detected = false;
+
+  if (msg->polygons.empty() || msg->detections.empty())
   {
-    // zemo todo implemented for only one polygon
-    if (msg->detections.front())
-    {
-      collison_detetected_ = true;
-    }
-    else
-    {
-      collison_detetected_ = false;
-    }
+      RCLCPP_WARN(logger_, "Empty collision detector message!");
+      return;
   }
-  else
+
+  for (const auto detection : msg->detections)
   {
-    RCLCPP_WARN(logger_, "Prazan collison detector msg!");
+      if (detection)
+      {
+          collision_detected = true;
+          break;
+      }
+  }
+
+  {
+      std::lock_guard<std::mutex> lock(cd_mutex_);
+      collison_detetected_ = collision_detected;
   }
 }
 

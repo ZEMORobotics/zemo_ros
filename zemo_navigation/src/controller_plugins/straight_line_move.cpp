@@ -63,6 +63,18 @@ geometry_msgs::msg::TwistStamped StraightLineMove::computeVelocityCommands(const
     }
   }
 
+  bool obstacle_detected = false;
+  {
+    std::scoped_lock lock(ir_mutex_, cd_mutex_);
+    obstacle_detected = collison_detetected_ || ir_sensor_detected_;
+  }
+
+  if (state_ == TRANSLATING && (obstacle_detected || cancelling_))
+  {
+    //stopping function promeniti za realan rad sa robotom todo zemo
+    init_stopping(ruckig_output_.new_velocity[0]);
+  }
+
   if (state_ == TRANSLATING)  
   {
     // TODO puna formula za stopping distance
@@ -76,20 +88,12 @@ geometry_msgs::msg::TwistStamped StraightLineMove::computeVelocityCommands(const
     stopping_distance_publish(stopping_distance);
   }
 
-  if (state_ == TRANSLATING && (collison_detetected_ || ir_sensor_detected_ || cancelling_))
-  {
-    //stopping function promeniti za realan rad sa robotom todo zemo
-    init_stopping(ruckig_output_.new_velocity[0]);
-  }
+  geometry_msgs::msg::TwistStamped cmd_vel;
+  regulate_velocity(pose, &cmd_vel);
 
-  auto cmd_vel = std::make_unique<geometry_msgs::msg::TwistStamped>();
-  regulate_velocity(pose, cmd_vel.get());
-  
-  geometry_msgs::msg::Twist msg;
-  msg = cmd_vel->twist;
-  turtle_pub_->publish(msg);
+  turtle_pub_->publish(cmd_vel.twist);
 
-  return *cmd_vel;
+  return cmd_vel;
 }
 
 void StraightLineMove::setPlan(const nav_msgs::msg::Path & path)
@@ -157,13 +161,16 @@ void StraightLineMove::init_rotation(const geometry_msgs::msg::PoseStamped curre
 
   // RCLCPP_INFO(logger_, "Oduzimanje: %lf, base_link: %lf je XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX", rotation_angle1, rotation_angle);
 
-  if (ir_sensor_detected_ || collison_detetected_)
   {
-    // vec na destinaciji ili uopste ne krecemo todo zemo
-    // promeniti impelmentaciju controller servera kako bi ovo postigao
-    throw nav2_core::ControllerException("Unable to init movement rotation!");
+    std::scoped_lock sl(ir_mutex_, cd_mutex_);
+    if (ir_sensor_detected_ || collison_detetected_)
+    {
+      // vec na destinaciji ili uopste ne krecemo todo zemo
+      // promeniti impelmentaciju controller servera kako bi ovo postigao
+      throw nav2_core::ControllerException("Unable to init movement rotation!");
+    }
   }
-  else if (rotation_angle < yaw_tolerance_)
+  if (rotation_angle < yaw_tolerance_)
   {
     /* code */
     RCLCPP_INFO(logger_, "No need for rotation!");
@@ -205,11 +212,14 @@ void StraightLineMove::init_translation(const geometry_msgs::msg::PoseStamped cu
   // const double gx = std::cos(robot_yaw) * dx + std::sin(robot_yaw) * dy;
   // const double gy = -std::sin(robot_yaw) * dx + std::cos(robot_yaw) * dy;
 
-  if (ir_sensor_detected_ || collison_detetected_)
   {
-    // vec na destinaciji ili uopste ne krecemo todo zemo
-    // promeniti impelmentaciju controller servera kako bi ovo postigao
-    throw nav2_core::ControllerException("Unable to init movement translation!");
+    std::scoped_lock sl(ir_mutex_, cd_mutex_);
+    if (ir_sensor_detected_ || collison_detetected_)
+    {
+      // vec na destinaciji ili uopste ne krecemo todo zemo
+      // promeniti impelmentaciju controller servera kako bi ovo postigao
+      throw nav2_core::ControllerException("Unable to init movement translation!");
+    }
   }
   // else if (dy > 0.1)    // todo zemo
   // {
@@ -354,8 +364,11 @@ void StraightLineMove::configure(const rclcpp_lifecycle::LifecycleNode::WeakPtr 
   logger_ = node->get_logger();
   clock_ = node->get_clock();
 
-  collison_detetected_ = false;
-  ir_sensor_detected_ = false;
+  {
+    std::scoped_lock sl(ir_mutex_, cd_mutex_);
+    collison_detetected_ = false;
+    ir_sensor_detected_ = false;
+  }
   need_init_ = true;
   reversing_ = false;
   state_ = IDLE;
@@ -429,6 +442,7 @@ void StraightLineMove::setSpeedLimit(
   const bool & /*percentage*/)
 {
   // Intentionally unused in the minimal test implementation.
+  // todo to be implaneted from bt
 }
 
 void StraightLineMove::reset()
@@ -438,8 +452,6 @@ void StraightLineMove::reset()
   finished_cancelling_ = false;
   // has_reached_xy_tolerance_ = false;
   //------------------------------
-  collison_detetected_ = false;
-  ir_sensor_detected_ = false;
   reversing_ = false;
   need_init_ = true;
   state_ = IDLE;
@@ -471,6 +483,8 @@ void StraightLineMove::stopping_distance_publish(const double stopping_distance)
 
 void StraightLineMove::ir_sensor_callback(const std_msgs::msg::Int32::SharedPtr msg)
 {
+  std::lock_guard<std::mutex> lg(ir_mutex_);
+  
   if (msg->data == 1)
   {
     ir_sensor_detected_ = true;
@@ -483,21 +497,26 @@ void StraightLineMove::ir_sensor_callback(const std_msgs::msg::Int32::SharedPtr 
 
 void StraightLineMove::collision_detector_callback(const nav2_msgs::msg::CollisionDetectorState::SharedPtr msg)
 {
-  if (!(msg->polygons.empty() || msg->detections.empty()))
+  bool collision_detected = false;
+
+  if (msg->polygons.empty() || msg->detections.empty())
   {
-    // zemo todo implemented for only one polygon
-    if (msg->detections.front())
-    {
-      collison_detetected_ = true;
-    }
-    else
-    {
-      collison_detetected_ = false;
-    }
+      RCLCPP_WARN(logger_, "Empty collision detector message!");
+      return;
   }
-  else
+
+  for (const auto detection : msg->detections)
   {
-    RCLCPP_WARN(logger_, "Prazan collison detector msg!");
+      if (detection)
+      {
+          collision_detected = true;
+          break;
+      }
+  }
+
+  {
+      std::lock_guard<std::mutex> lock(cd_mutex_);
+      collison_detetected_ = collision_detected;
   }
 }
 

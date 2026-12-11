@@ -19,6 +19,7 @@
 #include <string>
 #include <memory>
 #include <cmath>
+#include <mutex>
 
 #include "nav2_util/lifecycle_node.hpp"
 #include "nav2_msgs/msg/collision_detector_state.hpp"
@@ -225,8 +226,10 @@ protected:
   rclcpp::Subscription<nav2_msgs::msg::CollisionDetectorState>::SharedPtr collison_detector_subscription_;
   std::string collison_disatnce_topic_;
   bool collison_detetected_;
+  std::mutex cd_mutex_;
   rclcpp::Subscription<std_msgs::msg::Int32>::SharedPtr ir_sensor_subscription_;
   bool ir_sensor_detected_;
+  std::mutex ir_mutex_;
 
   // params
   double stopping_distance_;
