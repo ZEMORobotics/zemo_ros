@@ -54,15 +54,15 @@ def generate_launch_description():
             ),
 
             ComposableNode(
-                package="nav2_controller",
-                plugin="nav2_controller::ControllerServer",
+                package="zemo_nav2",
+                plugin="zemo_nav2::ControllerServer",
                 name="controller_server",
                 parameters=[configured_params],
             ),
 
             ComposableNode(
-                package="nav2_planner",
-                plugin="nav2_planner::PlannerServer",
+                package="zemo_nav2",
+                plugin="zemo_nav2::PlannerServer",
                 name="planner_server",
                 parameters=[configured_params],
             ),
@@ -75,8 +75,8 @@ def generate_launch_description():
             ),
 
             ComposableNode(
-            package="zemo_navigation",
-            plugin="zemo_navigation::CollisionDetector",
+            package="zemo_nav2",
+            plugin="zemo_nav2::CollisionDetector",
             name="collision_detector",
             parameters=[configured_params],
 ),

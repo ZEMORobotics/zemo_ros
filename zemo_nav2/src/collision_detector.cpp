@@ -1,4 +1,4 @@
-#include "zemo_navigation/collision_detector/collision_detector.hpp"
+#include "zemo_nav2/collision_detector.hpp"
 
 #include <exception>
 #include <utility>
@@ -10,7 +10,7 @@
 
 using namespace std::chrono_literals;
 
-namespace zemo_navigation
+namespace zemo_nav2
 {
     
 CollisionDetector::CollisionDetector(const rclcpp::NodeOptions & options)
@@ -399,11 +399,11 @@ void CollisionDetector::publishPolygons() const
   }
 }
 
-} // namespace zemo_navigation
+} // namespace zemo_nav2
 
 #include "rclcpp_components/register_node_macro.hpp"
 
 // Register the component with class_loader.
 // This acts as a sort of entry point, allowing the component to be discoverable when its library
 // is being loaded into a running process.
-RCLCPP_COMPONENTS_REGISTER_NODE(zemo_navigation::CollisionDetector)
+RCLCPP_COMPONENTS_REGISTER_NODE(zemo_nav2::CollisionDetector)

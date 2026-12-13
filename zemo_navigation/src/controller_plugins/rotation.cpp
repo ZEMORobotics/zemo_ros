@@ -107,8 +107,7 @@ void Rotation::init_rotation(const geometry_msgs::msg::PoseStamped current_pose)
   if (std::fabs(remaining) < yaw_tolerance_)
   {
     /* code */
-    RCLCPP_INFO(logger_, "No need for rotation!, already at target yaw!");
-    return;
+    throw nav2_core::ControllerException("No need for rotation!, already at target yaw!");
   }
 
   RCLCPP_INFO(logger_, "UGAO ROBOTA JE: %lf, ROTTAION ANGLE je = %lf, angle left = %lf", robot_yaw, target_angle_, remaining);
@@ -156,8 +155,8 @@ void Rotation::regulate_velocity(const geometry_msgs::msg::PoseStamped /*current
     break;
   case STOPPING:
     {
-    cmd_vel->twist.linear.x = ruckig_output_.new_velocity[0];
-    RCLCPP_INFO(logger_, "Nalazimo se u stopping i state je %d, a cmd_vel %lf", state_, cmd_vel->twist.linear.x);
+    cmd_vel->twist.angular.z = ruckig_output_.new_velocity[0];
+    RCLCPP_INFO(logger_, "Nalazimo se u stopping i state je %d, a cmd_vel %lf", state_, cmd_vel->twist.angular.z);
     }
     break;
   default:
@@ -227,6 +226,8 @@ void Rotation::configure(const rclcpp_lifecycle::LifecycleNode::WeakPtr & parent
   need_init_ = true;
   reversing_ = false;
   longer_route_ = false;
+  cancelling_ = false;
+  finished_cancelling_ = false;
   state_ = IDLE;
 
   //-------------------------------------------------

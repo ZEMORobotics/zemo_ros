@@ -33,7 +33,7 @@
  * This code is directly taken from nav2 monitor detection
  */
 
-namespace zemo_navigation
+namespace zemo_nav2
 {
 /**
  * @brief Collision Monitor ROS2 node
@@ -158,6 +158,6 @@ protected:
   std::shared_ptr<std::unordered_map<std::string, bool>> default_detetions_;
 };  // class CollisionDetector
 
-} // namespace zemo_navigation
+} // namespace zemo_nav2
 
 #endif  // NAV2_COLLISION_MONITOR__COLLISION_DETECTOR_NODE_HPP_

@@ -194,7 +194,10 @@ void StraightLineMove::init_rotation(const geometry_msgs::msg::PoseStamped curre
   ruckig_input_.current_acceleration = {0};
   ruckig_input_.current_position = {0};
   ruckig_input_.control_interface = ruckig::ControlInterface::Position;
-  //ruckig_->update(ruckig_input_, ruckig_output_);
+  ruckig_output_.new_position = {0.0};
+  ruckig_output_.new_velocity = {0.0};
+  ruckig_output_.new_acceleration = {0.0};
+  // ruckig_->update(ruckig_input_, ruckig_output_);
 
   state_ = ROTATING_TOWARDS_GOAL;
   need_init_ = false;
@@ -233,7 +236,7 @@ void StraightLineMove::init_translation(const geometry_msgs::msg::PoseStamped cu
   {
     delete ruckig_;
   }
-  
+
   ruckig_ = new ruckig::Ruckig<1>{1.0 / update_rate_};
   ruckig_input_.max_velocity = {max_lin_vel_};
   ruckig_input_.max_acceleration = {max_lin_acc_};
@@ -243,6 +246,9 @@ void StraightLineMove::init_translation(const geometry_msgs::msg::PoseStamped cu
   ruckig_input_.current_acceleration = {0};
   ruckig_input_.current_position = {0};
   ruckig_input_.control_interface = ruckig::ControlInterface::Position;
+  ruckig_output_.new_position = {0.0};
+  ruckig_output_.new_velocity = {0.0};
+  ruckig_output_.new_acceleration = {0.0};
   //ruckig_->update(ruckig_input_, ruckig_output_);
 
   state_ = TRANSLATING;
@@ -371,6 +377,8 @@ void StraightLineMove::configure(const rclcpp_lifecycle::LifecycleNode::WeakPtr 
   }
   need_init_ = true;
   reversing_ = false;
+  cancelling_ = false;
+  finished_cancelling_ = false;
   state_ = IDLE;
 
   //-------------------------------------------------
