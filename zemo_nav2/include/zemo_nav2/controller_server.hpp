@@ -57,7 +57,8 @@ public:
    * @brief Constructor for zemo_nav2::ControllerServer
    * @param options Additional options to control creation of the node.
    */
-  explicit ControllerServer(const rclcpp::NodeOptions & options = rclcpp::NodeOptions());
+  explicit ControllerServer(const rclcpp::NodeOptions & options = rclcpp::NodeOptions(),
+    std::shared_ptr<nav2_costmap_2d::Costmap2DROS> costmap = nullptr);
   /**
    * @brief Destructor for zemo_nav2::ControllerServer
    */
@@ -224,9 +225,8 @@ protected:
   rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr dyn_params_handler_;
   std::mutex dynamic_params_lock_;
 
-  // The controller needs a costmap node
+  // The controller does not needs a costmap node
   std::shared_ptr<nav2_costmap_2d::Costmap2DROS> costmap_ros_;
-  std::unique_ptr<nav2_util::NodeThread> costmap_thread_;
 
   // Publishers and subscribers
   std::unique_ptr<nav_2d_utils::OdomSubscriber> odom_sub_;

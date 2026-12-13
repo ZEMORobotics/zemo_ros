@@ -6,6 +6,8 @@ from launch import LaunchDescription
 from launch_ros.actions import ComposableNodeContainer, LoadComposableNodes
 from launch_ros.descriptions import ComposableNode, ParameterFile
 from nav2_common.launch import RewrittenYaml
+from launch.actions import RegisterEventHandler
+from launch.event_handlers import OnProcessStart
 
 
 def generate_launch_description():
@@ -41,9 +43,11 @@ def generate_launch_description():
         executable="component_container_mt",
         parameters=[configured_params],
         output="screen",
+        respawn=True,
+        respawn_delay=1.0,
     )
 
-    nodes = LoadComposableNodes(
+    load_nodes = LoadComposableNodes(
         target_container="zemo_navigation_container",
         composable_node_descriptions=[
             ComposableNode(
@@ -55,16 +59,9 @@ def generate_launch_description():
 
             ComposableNode(
                 package="zemo_nav2",
-                plugin="zemo_nav2::ControllerServer",
-                name="controller_server",
-                parameters=[configured_params],
-            ),
-
-            ComposableNode(
-                package="zemo_nav2",
-                plugin="zemo_nav2::PlannerServer",
-                name="planner_server",
-                parameters=[configured_params],
+                plugin="zemo_nav2::CostmapManager",
+                name="costmap_manager",
+                parameters=[configured_params, {"params_file": params_file}],
             ),
 
             ComposableNode(
@@ -79,20 +76,7 @@ def generate_launch_description():
             plugin="zemo_nav2::CollisionDetector",
             name="collision_detector",
             parameters=[configured_params],
-),
-
-            # ComposableNode(
-            #    package="nav2_map_server",
-            #    plugin="nav2_map_server::MapServer",
-            #    name="map_server",
-            #    parameters=[
-            #        {
-            #            'yaml_filename': map_file,
-            #            'topic_name': 'map',
-            #            'frame_id': 'map',
-            #        }
-            #    ],
-            # ),
+            ),
 
             ComposableNode(
                 package="nav2_lifecycle_manager",
@@ -101,8 +85,9 @@ def generate_launch_description():
                 parameters=[
                     {
                         "autostart": True,
+                        "bond_timeout": 0.0,      # 0.0 isključuje bondove
                         "node_names": [
-                            #"map_server",
+                            "costmap/costmap",     # mora prvi: configure/activate idu redom, deactivate obrnutim
                             "controller_server",
                             "planner_server",
                             "behavior_server",
@@ -116,5 +101,6 @@ def generate_launch_description():
 
     return LaunchDescription([
         container,
-        nodes,
+        RegisterEventHandler(
+        OnProcessStart(target_action=container, on_start=[load_nodes])),
     ])

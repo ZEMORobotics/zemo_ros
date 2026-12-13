@@ -54,61 +54,61 @@ controller_server:
       yaw_tolerance: 0.001
       
 
-local_costmap:
-  local_costmap:
-    ros__parameters:
-      use_sim_time: false
-      rolling_window: false
-      always_send_full_costmap: true
-      update_frequency: 15.0
-      publish_frequency: 8.0
-      transform_tolerance: 0.1
-      global_frame: map
-      robot_base_frame: base_link
-      width: 3
-      height: 2
-      resolution: 0.02
-      footprint_padding: 0.03
-      #footprint: [ [], [], [], [] ]
-      plugins: ["obstacle_layer", "inflation_layer", "additional_obstacle_layer"]
-      obstacle_layer:
-        plugin: "nav2_costmap_2d::ObstacleLayer"
-        enabled: true
-        footprint_clearing_enabled: true
-        observation_sources: lidar
-        lidar: 
-          topic: /scan
-          data_type: "LaserScan"
-          expected_update_rate: 10000000.1        # samo da ne bi izbacivao warn za pravi treba ostaviti
-          sensor_frame: base_link
-          inf_is_valid: false
-          marking: true
-          clearing: true
-          #obstacle_max_range: 2.5
-          #obstacle_min_range: 0.0
-          #raytrace_max_range: 3.0
-          #raytrace_min_range: 0.0
-      inflation_layer:
-        plugin: "nav2_costmap_2d::InflationLayer"
-        enabled: true
-        inflation_radius: 0.25
-        cost_scaling_factor: 5.0
-      additional_obstacle_layer:
-        plugin: "zemo_navigation::AdditionalObstacleLayer"
-        enabled: true
-        add_obstacle_topic: /add_obstacles
-        #del_obstacle_topic: /del_obstacles
-        obstacle_labels: ['yb1', 'yb2', 'yb3', 'yb4', 'yb5', 'yc1', 'yc2', 'yc3', 'yc4']
-        yb1: '[[0.05, 0.5], [0.45, 0.5], [0.45, 0.3], [0.05, 0.3]]'
-        yb2: '[[0.45, 0.5], [0.6, 0.35], [0.9, 0.65], [0.75, 0.8]]'
-        yb3: '[[0.75, 0.8], [0.95, 0.8], [0.95, 1.2], [0.75, 1.2]]'
-        yb4: '[[0.75, 1.2], [0.9, 1.35], [0.6, 1.65], [0.45, 1.5]]'
-        yb5: '[[0.45, 1.5], [0.45, 1.7], [0.05, 1.7], [0.05, 1.5]]'
-        yc1: '[[0.5, 0.5], [0.4, 0.45], [0.4, 0.35], [0.5, 0.3], [0.6, 0.35], [0.6, 0.45]]'
-        yc2: '[[0.85, 0.85], [0.75, 0.8], [0.75, 0.7], [0.85, 0.65], [0.95, 0.7], [0.95, 0.8]]'
-        yc3: '[[0.85, 1.35], [0.75, 1.3], [0.75, 1.2], [0.85, 1.15], [0.95, 1.2], [0.95, 1.3]]'
-        yc4: '[[0.5, 1.7], [0.4, 1.65], [0.4, 1.55], [0.5, 1.5], [0.6, 1.55], [0.6, 1.65]]'
-        # FORMAT: '[(x,y) gore levo cosak], [(x,y) gore desno cosak], [(x,y) dole desno cosak], [(x,y) dole levo cosak]'
+# local_costmap:
+#   local_costmap:
+#     ros__parameters:
+#       use_sim_time: false
+#       rolling_window: false
+#       always_send_full_costmap: true
+#       update_frequency: 15.0
+#       publish_frequency: 8.0
+#       transform_tolerance: 0.1
+#       global_frame: map
+#       robot_base_frame: base_link
+#       width: 3
+#       height: 2
+#       resolution: 0.02
+#       footprint_padding: 0.03
+#       #footprint: [ [], [], [], [] ]
+#       plugins: ["obstacle_layer", "inflation_layer", "additional_obstacle_layer"]
+#       obstacle_layer:
+#         plugin: "nav2_costmap_2d::ObstacleLayer"
+#         enabled: true
+#         footprint_clearing_enabled: true
+#         observation_sources: lidar
+#         lidar: 
+#           topic: /scan
+#           data_type: "LaserScan"
+#           expected_update_rate: 10000000.1        # samo da ne bi izbacivao warn za pravi treba ostaviti
+#           sensor_frame: base_link
+#           inf_is_valid: false
+#           marking: true
+#           clearing: true
+#           #obstacle_max_range: 2.5
+#           #obstacle_min_range: 0.0
+#           #raytrace_max_range: 3.0
+#           #raytrace_min_range: 0.0
+#       inflation_layer:
+#         plugin: "nav2_costmap_2d::InflationLayer"
+#         enabled: true
+#         inflation_radius: 0.25
+#         cost_scaling_factor: 5.0
+#       additional_obstacle_layer:
+#         plugin: "zemo_navigation::AdditionalObstacleLayer"
+#         enabled: true
+#         add_obstacle_topic: /add_obstacles
+#         #del_obstacle_topic: /del_obstacles
+#         obstacle_labels: ['yb1', 'yb2', 'yb3', 'yb4', 'yb5', 'yc1', 'yc2', 'yc3', 'yc4']
+#         yb1: '[[0.05, 0.5], [0.45, 0.5], [0.45, 0.3], [0.05, 0.3]]'
+#         yb2: '[[0.45, 0.5], [0.6, 0.35], [0.9, 0.65], [0.75, 0.8]]'
+#         yb3: '[[0.75, 0.8], [0.95, 0.8], [0.95, 1.2], [0.75, 1.2]]'
+#         yb4: '[[0.75, 1.2], [0.9, 1.35], [0.6, 1.65], [0.45, 1.5]]'
+#         yb5: '[[0.45, 1.5], [0.45, 1.7], [0.05, 1.7], [0.05, 1.5]]'
+#         yc1: '[[0.5, 0.5], [0.4, 0.45], [0.4, 0.35], [0.5, 0.3], [0.6, 0.35], [0.6, 0.45]]'
+#         yc2: '[[0.85, 0.85], [0.75, 0.8], [0.75, 0.7], [0.85, 0.65], [0.95, 0.7], [0.95, 0.8]]'
+#         yc3: '[[0.85, 1.35], [0.75, 1.3], [0.75, 1.2], [0.85, 1.15], [0.95, 1.2], [0.95, 1.3]]'
+#         yc4: '[[0.5, 1.7], [0.4, 1.65], [0.4, 1.55], [0.5, 1.5], [0.6, 1.55], [0.6, 1.65]]'
+#         # FORMAT: '[(x,y) gore levo cosak], [(x,y) gore desno cosak], [(x,y) dole desno cosak], [(x,y) dole levo cosak]'
 
 
 planner_server:
@@ -121,51 +121,51 @@ planner_server:
       plugin: 'nav2_navfn_planner::NavfnPlanner'
 
 
-global_costmap:
-  global_costmap:
-    ros__parameters:
-      use_sim_time: false
-      rolling_window: false
-      always_send_full_costmap: false
-      update_frequency: 15.0
-      publish_frequency: 8.0
-      transform_tolerance: 0.1
-      width: 3
-      height: 2
-      resolution: 0.02
-      global_frame: map
-      robot_base_frame: base_link
-      footprint_padding: 0.03
-      #footprint: [ [], [], [], [] ]
-      plugins: [ "static_layer", "obstacle_layer", "inflation_layer"]
-      obstacle_layer:
-        plugin: "nav2_costmap_2d::ObstacleLayer"
-        enabled: true
-        footprint_clearing_enabled: true
-        observation_sources: lidar
-        lidar: 
-          topic: /scan
-          data_type: "LaserScan"
-          expected_update_rate: 10000000.1        # samo da ne bi izbacivao warn za pravi treba ostaviti
-          sensor_frame: base_link
-          inf_is_valid: true
-          marking: true
-          clearing: true
-          obstacle_max_range: 2.5
-          obstacle_min_range: 0.0
-          raytrace_max_range: 3.0
-          raytrace_min_range: 0.0
-      static_layer:
-        plugin: "nav2_costmap_2d::StaticLayer"
-        map_subscribe_transient_local: True
-        enabled: false                                    # zameniti
-        subscribe_to_updates: true
-        footprint_clearing_enabled: true
-      inflation_layer:
-        plugin: "nav2_costmap_2d::InflationLayer"
-        enabled: true                                    # zameniti
-        inflation_radius: 0.1
-        cost_scaling_factor: 150.0
+# global_costmap:
+#   global_costmap:
+#     ros__parameters:
+#       use_sim_time: false
+#       rolling_window: false
+#       always_send_full_costmap: false
+#       update_frequency: 15.0
+#       publish_frequency: 8.0
+#       transform_tolerance: 0.1
+#       width: 3
+#       height: 2
+#       resolution: 0.02
+#       global_frame: map
+#       robot_base_frame: base_link
+#       footprint_padding: 0.03
+#       #footprint: [ [], [], [], [] ]
+#       plugins: [ "static_layer", "obstacle_layer", "inflation_layer"]
+#       obstacle_layer:
+#         plugin: "nav2_costmap_2d::ObstacleLayer"
+#         enabled: true
+#         footprint_clearing_enabled: true
+#         observation_sources: lidar
+#         lidar: 
+#           topic: /scan
+#           data_type: "LaserScan"
+#           expected_update_rate: 10000000.1        # samo da ne bi izbacivao warn za pravi treba ostaviti
+#           sensor_frame: base_link
+#           inf_is_valid: true
+#           marking: true
+#           clearing: true
+#           obstacle_max_range: 2.5
+#           obstacle_min_range: 0.0
+#           raytrace_max_range: 3.0
+#           raytrace_min_range: 0.0
+#       static_layer:
+#         plugin: "nav2_costmap_2d::StaticLayer"
+#         map_subscribe_transient_local: True
+#         enabled: false                                    # zameniti
+#         subscribe_to_updates: true
+#         footprint_clearing_enabled: true
+#       inflation_layer:
+#         plugin: "nav2_costmap_2d::InflationLayer"
+#         enabled: true                                    # zameniti
+#         inflation_radius: 0.1
+#         cost_scaling_factor: 150.0
 
 behavior_server:
   ros__parameters:
@@ -174,10 +174,10 @@ behavior_server:
     global_frame: map
     robot_base_frame: base_link
     transform_tolerance: 0.1
-    local_costmap_topic: local_costmap/costmap_raw
-    local_footprint_topic: local_costmap/published_footprint
-    global_costmap_topic: global_costmap/costmap_raw
-    global_footprint_topic: global_costmap/published_footprint
+    local_costmap_topic: costmap/costmap_raw
+    local_footprint_topic: costmap/published_footprint
+    global_costmap_topic: costmap/costmap_raw
+    global_footprint_topic: costmap/published_footprint
     cycle_frequency: 10.0
     behavior_plugins: ["spin", "backup", "drive_on_heading", "wait"]
     spin:
@@ -232,3 +232,49 @@ collision_detector:
       type: "scan"
       topic: "/scan"
       enabled: true
+
+
+costmap:
+  costmap:
+    ros__parameters:
+      use_sim_time: false
+      rolling_window: false
+      always_send_full_costmap: true     # move.cpp koristi costmap_raw, treba pun
+      update_frequency: 15.0
+      publish_frequency: 8.0
+      transform_tolerance: 0.1
+      global_frame: map
+      robot_base_frame: base_link
+      width: 3
+      height: 2
+      resolution: 0.02
+      footprint_padding: 0.03
+      plugins: ["obstacle_layer", "inflation_layer", "additional_obstacle_layer"]
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        enabled: true
+        footprint_clearing_enabled: true
+        observation_sources: lidar
+        lidar:
+          topic: /scan
+          data_type: "LaserScan"
+          expected_update_rate: 10000000.1
+          sensor_frame: base_link
+          inf_is_valid: false
+          marking: true
+          clearing: true
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        enabled: true
+        inflation_radius: 0.25
+        cost_scaling_factor: 5.0
+      additional_obstacle_layer:
+        plugin: "zemo_navigation::AdditionalObstacleLayer"
+        enabled: true
+        add_obstacle_topic: /add_obstacles
+        obstacle_labels: ['yb1', ..., 'yc4']
+        # yb1 ... yc4 prepiši isto kao do sada
+
+zemo_navigation_bundle:
+  ros__parameters:
+    use_sim_time: false

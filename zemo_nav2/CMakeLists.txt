@@ -123,8 +123,24 @@ ament_target_dependencies(${detector_executable_name} rclcpp)
 
 rclcpp_components_register_nodes(${detector_library_name} "zemo_nav2::CollisionDetector")
 
+# ---------------- Navigation bundle ----------------
+add_library(zemo_costmap_manager_core SHARED
+  src/costmap_manager.cpp
+)
+target_include_directories(zemo_costmap_manager_core PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include/${PROJECT_NAME}>
+)
+target_link_libraries(zemo_costmap_manager_core
+  ${planner_library_name}
+  ${controller_library_name}
+)
+ament_target_dependencies(zemo_costmap_manager_core ${dependencies})
+
+rclcpp_components_register_nodes(zemo_costmap_manager_core "zemo_nav2::CostmapManager")
+
 # ---------------- Install ----------------
-install(TARGETS ${planner_library_name} ${controller_library_name} ${detector_library_name}
+install(TARGETS ${planner_library_name} ${controller_library_name} ${detector_library_name} zemo_costmap_manager_core
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION bin
@@ -142,7 +158,7 @@ if(BUILD_TESTING)
 endif()
 
 ament_export_include_directories(include/${PROJECT_NAME})
-ament_export_libraries(${planner_library_name} ${controller_library_name} ${detector_library_name})
+ament_export_libraries(${planner_library_name} ${controller_library_name} ${detector_library_name} zemo_costmap_manager_core)
 ament_export_dependencies(${dependencies})
 
 ament_package()

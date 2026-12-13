@@ -40,13 +40,14 @@ using std::placeholders::_1;
 namespace zemo_nav2
 {
 
-PlannerServer::PlannerServer(const rclcpp::NodeOptions & options)
-: nav2_util::LifecycleNode("planner_server", "", options),
-  gp_loader_("nav2_core", "nav2_core::GlobalPlanner"),
-  default_ids_{"GridBased"},
-  default_types_{"nav2_navfn_planner::NavfnPlanner"},
-  costmap_update_timeout_(1s),
-  costmap_(nullptr)
+PlannerServer::PlannerServer(const rclcpp::NodeOptions & options, 
+  std::shared_ptr<nav2_costmap_2d::Costmap2DROS> costmap)
+  : nav2_util::LifecycleNode("planner_server", "", options),
+    gp_loader_("nav2_core", "nav2_core::GlobalPlanner"),
+    default_ids_{"GridBased"},
+    default_types_{"nav2_navfn_planner::NavfnPlanner"},
+    costmap_update_timeout_(1s),
+    costmap_(nullptr)
 {
   RCLCPP_INFO(get_logger(), "Creating");
 
@@ -64,9 +65,7 @@ PlannerServer::PlannerServer(const rclcpp::NodeOptions & options)
   }
 
   // Setup the global costmap
-  costmap_ros_ = std::make_shared<nav2_costmap_2d::Costmap2DROS>(
-    "global_costmap", std::string{get_namespace()}, "global_costmap",
-    get_parameter("use_sim_time").as_bool());
+  costmap_ros_ = costmap;
 }
 
 PlannerServer::~PlannerServer()
@@ -76,7 +75,6 @@ PlannerServer::~PlannerServer()
    * never called.
    */
   planners_.clear();
-  costmap_thread_.reset();
 }
 
 nav2_util::CallbackReturn
@@ -84,7 +82,12 @@ PlannerServer::on_configure(const rclcpp_lifecycle::State & state)
 {
   RCLCPP_INFO(get_logger(), "Configuring");
 
-  costmap_ros_->configure();
+  if (costmap_ros_->get_current_state().id() ==
+    lifecycle_msgs::msg::State::PRIMARY_STATE_UNCONFIGURED)
+  {
+    RCLCPP_FATAL(get_logger(), "Costmap is not configured yet (check lifecycle manager order)");
+    return nav2_util::CallbackReturn::FAILURE;
+  }
   costmap_ = costmap_ros_->getCostmap();
 
   if (!costmap_ros_->getUseRadius()) {
@@ -92,9 +95,6 @@ PlannerServer::on_configure(const rclcpp_lifecycle::State & state)
       std::make_unique<nav2_costmap_2d::FootprintCollisionChecker<nav2_costmap_2d::Costmap2D *>>(
       costmap_);
   }
-
-  // Launch a thread to run the costmap node
-  costmap_thread_ = std::make_unique<nav2_util::NodeThread>(costmap_ros_);
 
   RCLCPP_DEBUG(
     get_logger(), "Costmap size: %d,%d",
@@ -186,10 +186,6 @@ PlannerServer::on_activate(const rclcpp_lifecycle::State & /*state*/)
   plan_publisher_->on_activate();
   action_server_pose_->activate();
   action_server_poses_->activate();
-  const auto costmap_ros_state = costmap_ros_->activate();
-  if (costmap_ros_state.id() != lifecycle_msgs::msg::State::PRIMARY_STATE_ACTIVE) {
-    return nav2_util::CallbackReturn::FAILURE;
-  }
 
   PlannerMap::iterator it;
   for (it = planners_.begin(); it != planners_.end(); ++it) {
@@ -223,15 +219,6 @@ PlannerServer::on_deactivate(const rclcpp_lifecycle::State & /*state*/)
   action_server_poses_->deactivate();
   plan_publisher_->on_deactivate();
 
-  /*
-   * The costmap is also a lifecycle node, so it may have already fired on_deactivate
-   * via rcl preshutdown cb. Despite the rclcpp docs saying on_shutdown callbacks fire
-   * in the order added, the preshutdown callbacks clearly don't per se, due to using an
-   * unordered_set iteration. Once this issue is resolved, we can maybe make a stronger
-   * ordering assumption: https://github.com/ros2/rclcpp/issues/2096
-   */
-  costmap_ros_->deactivate();
-
   PlannerMap::iterator it;
   for (it = planners_.begin(); it != planners_.end(); ++it) {
     it->second->deactivate();
@@ -253,9 +240,7 @@ PlannerServer::on_cleanup(const rclcpp_lifecycle::State & /*state*/)
   action_server_pose_.reset();
   action_server_poses_.reset();
   plan_publisher_.reset();
-  tf_.reset();
-
-  costmap_ros_->cleanup();
+  tf_.reset();                // todo zemo mozda nije portebno
 
   PlannerMap::iterator it;
   for (it = planners_.begin(); it != planners_.end(); ++it) {
@@ -263,7 +248,6 @@ PlannerServer::on_cleanup(const rclcpp_lifecycle::State & /*state*/)
   }
 
   planners_.clear();
-  costmap_thread_.reset();
   costmap_ = nullptr;
   return nav2_util::CallbackReturn::SUCCESS;
 }

@@ -34,7 +34,8 @@ using std::placeholders::_1;
 namespace zemo_nav2
 {
 
-ControllerServer::ControllerServer(const rclcpp::NodeOptions & options)
+ControllerServer::ControllerServer(const rclcpp::NodeOptions & options,
+    std::shared_ptr<nav2_costmap_2d::Costmap2DROS> costmap)
 : nav2_util::LifecycleNode("controller_server", "", options),
   progress_checker_loader_("nav2_core", "nav2_core::ProgressChecker"),
   default_progress_checker_ids_{"progress_checker"},
@@ -68,9 +69,10 @@ ControllerServer::ControllerServer(const rclcpp::NodeOptions & options)
   declare_parameter("costmap_update_timeout", 0.30);  // 300ms
 
   // The costmap node is used in the implementation of the controller
-  costmap_ros_ = std::make_shared<nav2_costmap_2d::Costmap2DROS>(
-    "local_costmap", std::string{get_namespace()}, "local_costmap",
-    get_parameter("use_sim_time").as_bool());
+  if (!costmap) {
+    throw std::invalid_argument("PlannerServer: costmap_ros is null");
+  }
+  costmap_ros_ = std::move(costmap);
 }
 
 ControllerServer::~ControllerServer()
@@ -78,7 +80,6 @@ ControllerServer::~ControllerServer()
   progress_checkers_.clear();
   goal_checkers_.clear();
   controllers_.clear();
-  costmap_thread_.reset();
 }
 
 nav2_util::CallbackReturn
@@ -87,6 +88,13 @@ ControllerServer::on_configure(const rclcpp_lifecycle::State & state)
   auto node = shared_from_this();
 
   RCLCPP_INFO(get_logger(), "Configuring controller interface");
+
+  if (costmap_ros_->get_current_state().id() ==
+    lifecycle_msgs::msg::State::PRIMARY_STATE_UNCONFIGURED)
+  {
+    RCLCPP_FATAL(get_logger(), "Costmap is not configured yet (check lifecycle manager order)");
+    return nav2_util::CallbackReturn::FAILURE;
+  }
 
   RCLCPP_INFO(get_logger(), "getting progress checker plugins..");
   get_parameter("progress_checker_plugins", progress_checker_ids_);
@@ -132,9 +140,6 @@ ControllerServer::on_configure(const rclcpp_lifecycle::State & state)
   get_parameter("failure_tolerance", failure_tolerance_);
   get_parameter("use_realtime_priority", use_realtime_priority_);
 
-  costmap_ros_->configure();
-  // Launch a thread to run the costmap node
-  costmap_thread_ = std::make_unique<nav2_util::NodeThread>(costmap_ros_);
 
   for (size_t i = 0; i != progress_checker_ids_.size(); i++) {
     try {
@@ -264,10 +269,6 @@ ControllerServer::on_activate(const rclcpp_lifecycle::State & /*state*/)
 {
   RCLCPP_INFO(get_logger(), "Activating");
 
-  const auto costmap_ros_state = costmap_ros_->activate();
-  if (costmap_ros_state.id() != lifecycle_msgs::msg::State::PRIMARY_STATE_ACTIVE) {
-    return nav2_util::CallbackReturn::FAILURE;
-  }
   ControllerMap::iterator it;
   for (it = controllers_.begin(); it != controllers_.end(); ++it) {
     it->second->activate();
@@ -296,15 +297,6 @@ ControllerServer::on_deactivate(const rclcpp_lifecycle::State & /*state*/)
   for (it = controllers_.begin(); it != controllers_.end(); ++it) {
     it->second->deactivate();
   }
-
-  /*
-   * The costmap is also a lifecycle node, so it may have already fired on_deactivate
-   * via rcl preshutdown cb. Despite the rclcpp docs saying on_shutdown callbacks fire
-   * in the order added, the preshutdown callbacks clearly don't per se, due to using an
-   * unordered_set iteration. Once this issue is resolved, we can maybe make a stronger
-   * ordering assumption: https://github.com/ros2/rclcpp/issues/2096
-   */
-  costmap_ros_->deactivate();
 
   // Always publish a zero velocity when deactivating the controller server
   geometry_msgs::msg::TwistStamped velocity;
@@ -344,13 +336,10 @@ ControllerServer::on_cleanup(const rclcpp_lifecycle::State & /*state*/)
   goal_checkers_.clear();
   progress_checkers_.clear();
 
-  costmap_ros_->cleanup();
-
 
   // Release any allocated resources
   action_server_.reset();
   odom_sub_.reset();
-  costmap_thread_.reset();
   vel_publisher_.reset();
   speed_limit_sub_.reset();
 
