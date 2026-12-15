@@ -973,7 +973,7 @@ namespace sl {
 
             Result<nullptr_t> ans = SL_RESULT_OK;
             
-            if(speed == DEFAULT_MOTOR_SPEED){
+            if (speed == DEFAULT_MOTOR_SPEED) {
                 sl_lidar_response_desired_rot_speed_t desired_speed;
                 ans = getDesiredSpeed(desired_speed);
                 if (ans) {
@@ -987,8 +987,8 @@ namespace sl {
                     speed = 600;
                 }
             }
-            switch (_isSupportingMotorCtrl)
-            {
+
+            switch (_isSupportingMotorCtrl) {
             case MotorCtrlSupportNone:
                 if (_transeiver->getBindedChannel()->getChannelType() == CHANNEL_TYPE_SERIALPORT) {
                     ISerialPortChannel* serialChanel = (ISerialPortChannel*)_transeiver->getBindedChannel();

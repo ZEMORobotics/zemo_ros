@@ -39,26 +39,24 @@ find_package(std_srvs REQUIRED)
 ################################################################################
 # Build
 ################################################################################
-include_directories(
-  ${SLLIDAR_SDK_PATH}/include
-  ${SLLIDAR_SDK_PATH}/src
-  ${Boost_INCLUDE_DIRS}
+add_executable(sllidar_node
+  src/sllidar_node.cpp
+  src/lidar_main.cpp
+  ${SLLIDAR_SDK_SRC}
 )
 
-add_executable(sllidar_node	src/sllidar_node.cpp ${SLLIDAR_SDK_SRC})
-# target_link_libraries(sllidar_node ${ament_cmake_LIBRARIES})
+target_include_directories(sllidar_node PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/include
+  ${SLLIDAR_SDK_PATH}/include
+  ${SLLIDAR_SDK_PATH}/src
+)
+
 ament_target_dependencies(sllidar_node
   rclcpp
   std_srvs
   sensor_msgs
 )
 
-add_executable(sllidar_client src/sllidar_client.cpp)
-ament_target_dependencies(sllidar_client
-  rclcpp
-  std_srvs
-  sensor_msgs
-)
 ################################################################################
 # Install
 ################################################################################
@@ -67,7 +65,7 @@ install(DIRECTORY launch
 )
 
 install(
-  TARGETS sllidar_node sllidar_client
+  TARGETS sllidar_node
   RUNTIME DESTINATION lib/${PROJECT_NAME}
 )
 
